@@ -1,0 +1,72 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Find the web page and put it in www
+        run: |
+          mkdir -p www
+          F=$(find . -name '*.html' -not -path './node_modules/*' -not -path './www/*' -not -path './android/*' | head -n 1)
+          if [ -z "$F" ]; then
+            echo "No .html file found. Files in the repo:"
+            ls -R
+            exit 1
+          fi
+          echo "Using: $F"
+          cp "$F" www/index.html
+
+      - name: Create the Capacitor app
+        run: |
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.example.facetimeglass",
+            "appName": "FaceTime Glass",
+            "webDir": "www",
+            "server": { "androidScheme": "https" }
+          }
+          JSON
+          [ -f package.json ] || echo '{"name":"facetime-glass","version":"1.0.0","private":true}' > package.json
+          npm install @capacitor/core@7 @capacitor/android@7
+          npm install -D @capacitor/cli@7
+          npx cap add android
+
+      - name: Add camera and microphone permissions
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          for P in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS; do
+            sed -i "s#</manifest>#    <uses-permission android:name=\"android.permission.$P\" />\n</manifest>#" $M
+          done
+          sed -i 's#</manifest>#    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' $M
+          sed -i 's#</manifest>#    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n</manifest>#' $M
+          cat $M
+
+      - name: Sync web files
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: facetime-glass-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
