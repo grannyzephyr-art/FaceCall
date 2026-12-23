@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FaceTime Glass</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#fff;--glass:rgba(255,255,255,.14);--edge:rgba(255,255,255,.45);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b0d17;color:var(--ink);font-family:-apple-system,"SF Pro Display",system-ui,"Segoe UI",sans-serif}
+#stage{position:fixed;inset:0;background:radial-gradient(circle at 20% 15%,#5b6cff 0,transparent 45%),radial-gradient(circle at 85% 80%,#ff5fa2 0,transparent 45%),#141833}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .6s}
+#cam.on{opacity:1}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,.07));backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--edge);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.6),inset 0 -8px 16px rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.35)}
+#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);padding:8px 20px;border-radius:30px;text-align:center;font-size:14px;white-space:nowrap}
+#top b{display:block;font-size:16px}
+#pip{position:absolute;right:14px;top:calc(env(safe-area-inset-top,0px) + 70px);width:92px;height:128px;border-radius:22px;overflow:hidden;display:grid;place-items:center;font-size:44px}
+#avatar{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;pointer-events:none}
+#bar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%);display:flex;gap:8px;padding:10px 12px;border-radius:40px}
+.btn{width:48px;height:48px;border-radius:50%;border:1px solid var(--edge);color:#fff;font-size:21px;cursor:pointer;display:grid;place-items:center;background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.06));box-shadow:inset 0 1.5px 1px rgba(255,255,255,.6);transition:transform .15s}
+.btn:active{transform:scale(.88)}
+.btn.on{background:rgba(255,255,255,.85);color:#111}
+.end{background:#ff3b30;border-color:#ff8a82}
+#tray{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);transform:translateX(-50%) scale(.8);opacity:0;pointer-events:none;display:flex;gap:6px;padding:8px 10px;border-radius:30px;transition:.25s}
+#tray.open{opacity:1;transform:translateX(-50%) scale(1);pointer-events:auto}
+#tray button{background:none;border:0;font-size:30px;padding:4px 6px;cursor:pointer}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#rear{position:absolute;left:14px;top:calc(env(safe-area-inset-top,0px) + 70px);width:104px;height:140px;border-radius:22px;overflow:hidden;display:none}
+#rear.show{display:block}
+#rear video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#rearFake{position:absolute;inset:0;display:none;place-items:center;font-size:48px;background:linear-gradient(160deg,#ff9a56,#4b6cff,#ff9a56);background-size:200% 200%;animation:pan 6s ease-in-out infinite alternate}
+@keyframes pan{to{background-position:100% 100%}}
+#rear b{position:absolute;left:8px;bottom:6px;font-size:11px;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.35)}
+#edge{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;box-shadow:inset 0 0 0 16px rgba(255,246,228,.95),inset 0 0 70px 36px rgba(255,236,200,.75)}
+#edge.on{opacity:1}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 222px);transform:translateX(-50%);padding:8px 16px;border-radius:20px;font-size:13px;text-align:center;max-width:90vw;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+.p{position:absolute;will-change:transform,opacity}
+@keyframes up{0%{transform:translateY(0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translateY(-90vh) scale(1.2);opacity:0}}
+@keyframes big{0%{transform:translate(-50%,-50%) scale(0) rotate(-20deg);opacity:0}30%{transform:translate(-50%,-50%) scale(1.15) rotate(8deg);opacity:1}70%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes drop{to{transform:translateY(110vh)}}
+#start{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:rgba(10,12,25,.35);z-index:5}
+#start .card{padding:30px 34px;border-radius:36px;max-width:320px}
+#start h1{margin:0 0 6px;font-size:28px}
+#start p{margin:0 0 20px;opacity:.85;font-size:14px;line-height:1.4}
+.go{padding:14px 34px;border-radius:30px;border:1px solid #7dffa0;background:#30d158;color:#fff;font-size:17px;font-weight:600;cursor:pointer}
+#game{position:absolute;inset:0;display:none;z-index:3;background:rgba(10,12,25,.55)}
+#game.on{display:block}
+#hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+#hud span{padding:8px 16px;border-radius:24px;font-weight:600}
+.f{position:absolute;top:-60px;font-size:44px;cursor:pointer;user-select:none;animation:drop linear forwards}
+#over{position:absolute;inset:0;display:none;place-items:center;text-align:center}
+#over .card{padding:26px 34px;border-radius:32px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" autoplay playsinline muted></video>
+  <div id="avatar">🧑‍🚀</div>
+  <div id="top" class="glass"><b>Alex</b><span id="timer">FaceTime Video</span></div>
+  <div id="pip" class="glass">😎</div>
+  <div id="rear" class="glass"><video id="rearVid" autoplay playsinline muted></video><div id="rearFake">🌆</div><b>Rear</b></div>
+  <div id="edge"></div>
+  <div id="toast" class="glass"></div>
+  <div id="fx"></div>
+  <div id="tray" class="glass">
+    <button data-r="👍">👍</button><button data-r="👎">👎</button><button data-r="❤️">❤️</button><button data-r="🎈">🎈</button><button data-r="🎉">🎉</button><button data-r="🎆">🎆</button>
+  </div>
+  <div id="bar" class="glass">
+    <button class="btn" id="mic" title="Mute">🎙️</button>
+    <button class="btn" id="react" title="Reactions">✨</button>
+    <button class="btn" id="gm" title="Game">🎮</button>
+    <button class="btn" id="flip" title="Flip camera / Dual Capture">🔄</button>
+    <button class="btn" id="edgeBtn" title="Edge Light">💡</button>
+    <button class="btn end" id="end" title="End">📞</button>
+  </div>
+  <div id="game">
+    <div id="hud"><span class="glass">Score <b id="sc">0</b></span><span class="glass" id="tl">30s</span></div>
+    <div id="over"><div class="card glass"><h2 id="ov1" style="margin:0 0 8px"></h2><button class="go" id="again">Play again</button> <button class="btn" id="close" style="display:inline-grid;vertical-align:middle">✕</button></div></div>
+  </div>
+  <div id="start"><div class="card glass"><h1>FaceTime</h1><p>Tap Start call and allow the camera and microphone when your browser asks. Nothing is recorded or sent anywhere. Then send reactions or press <b>T</b> for a thumbs up.</p><button class="go" id="call">Start call</button></div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s), fx=$('#fx');
+let ac, muted=false, inCall=false, tInt, secs=0;
+function A(){ if(!ac) ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); return ac; }
+function tone(f,t,d,type='sine',v=.18){
+  if(muted) return; const c=A(), o=c.createOscillator(), g=c.createGain(), t0=c.currentTime+t;
+  o.type=type; o.frequency.value=f; g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(v,t0+.01); g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0+d+.05);
+}
+function bell(f,t,d){ tone(f,t,d); tone(f*2,t,d*.6,'sine',.07); tone(f*3,t,d*.3,'sine',.03); }
+const sounds={
+  ring(){ [659,784,880,988,880,784,659,523].forEach((f,i)=>bell(f,i*.16,.7)); },
+  connect(){ bell(880,0,.5); bell(1175,.12,.7); },
+  pop(){ tone(520,0,.12,'triangle',.2); tone(980,.04,.1,'sine',.12); },
+  thumbs(){ bell(784,0,.4); bell(1047,.1,.6); },
+  hang(){ tone(480,0,.25,'square',.08); tone(360,.22,.4,'square',.08); },
+  tick(){ tone(1400,0,.05,'sine',.08); }
+};
+const S=n=>{ try{ sounds[n](); }catch(e){} };
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function el(txt,css,anim){ const d=document.createElement('div'); d.className='p'; d.textContent=txt; Object.assign(d.style,css); d.style.animation=anim; fx.appendChild(d); setTimeout(()=>d.remove(),4500); return d; }
+function confetti(n=70){
+  const cols=['#ff3b30','#ff9f0a','#ffd60a','#30d158','#0a84ff','#bf5af2'];
+  for(let i=0;i<n;i++) el('',{left:rnd(0,100)+'vw',top:'-20px',width:rnd(6,11)+'px',height:rnd(10,16)+'px',background:cols[i%6],borderRadius:'2px'},`fall ${rnd(2,3.8)}s ${rnd(0,.8)}s linear forwards`);
+}
+function rise(e,n=14){ for(let i=0;i<n;i++) el(e,{left:rnd(4,92)+'vw',bottom:'-40px',fontSize:rnd(30,60)+'px'},`up ${rnd(2.4,4)}s ${rnd(0,1)}s ease-out forwards`); }
+function react(e){
+  S(e==='👍'?'thumbs':'pop');
+  if(e==='❤️') rise('❤️',16);
+  else if(e==='🎈') rise('🎈',12);
+  else if(e==='🎉'){ confetti(); el('🎉',{left:'50%',top:'45%',fontSize:'150px'},'big 1.8s ease forwards'); }
+  else if(e==='🎆'){ for(let i=0;i<5;i++) setTimeout(()=>{ S('pop'); el('🎆',{left:rnd(15,80)+'vw',top:rnd(15,55)+'vh',fontSize:'90px'},'big 1.4s ease forwards'); },i*260); }
+  else { el(e,{left:'50%',top:'45%',fontSize:'170px'},'big 1.8s ease forwards'); if(e==='👍') confetti(30); }
+}
+document.querySelectorAll('#tray button').forEach(b=>b.onclick=()=>{ react(b.dataset.r); $('#tray').classList.remove('open'); $('#react').classList.remove('on'); });
+$('#react').onclick=()=>{ S('pop'); const o=$('#tray').classList.toggle('open'); $('#react').classList.toggle('on',o); };
+$('#mic').onclick=function(){ muted=!muted; if(mediaStream) mediaStream.getAudioTracks().forEach(t=>t.enabled=!muted); this.classList.toggle('on',muted); this.textContent=muted?'🔇':'🎙️'; };
+addEventListener('keydown',e=>{ if(!inCall) return; const k=e.key.toLowerCase(); if(k==='t') react('👍'); if(k==='h') react('❤️'); if(k==='c') react('🎉'); });
+
+let mediaStream=null;
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ toast('This browser can’t access the camera or mic. Open the page over https in Safari or Chrome.'); return; }
+  let s=null;
+  try{
+    s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:{echoCancellation:true,noiseSuppression:true}});
+  }catch(e){
+    if(e.name==='NotAllowedError'||e.name==='SecurityError'){ toast('Camera or mic blocked. Allow them in your browser’s site settings, then call again.'); return; }
+    try{ s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}); toast('No microphone found, camera only.'); }
+    catch(e2){ toast('Couldn’t start the camera: '+e2.name); return; }
+  }
+  if(!inCall && !$('#timer').textContent.startsWith('Calling') && $('#start').style.display!=='none'){ s.getTracks().forEach(t=>t.stop()); return; }
+  mediaStream=s; $('#cam').srcObject=s; $('#cam').classList.add('on'); $('#avatar').style.display='none';
+  s.getAudioTracks().forEach(t=>t.enabled=!muted);
+  if(s.getAudioTracks().length){ meter(s); toast('Camera and mic on'); }
+}
+/* Live mic level: the mic button glows green when you speak (not played back, so no echo) */
+function meter(s){
+  const c=A(), src=c.createMediaStreamSource(s), an=c.createAnalyser(); an.fftSize=256; src.connect(an);
+  const buf=new Uint8Array(an.frequencyBinCount), b=$('#mic');
+  (function loop(){
+    if(!mediaStream) return;
+    an.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128));
+    const l=muted?0:Math.min(1,m/60);
+    b.style.boxShadow='inset 0 1.5px 1px rgba(255,255,255,.6),0 0 '+(4+l*22)+'px '+(l*8)+'px rgba(48,209,88,'+(.2+l*.7)+')';
+    requestAnimationFrame(loop);
+  })();
+}
+$('#call').onclick=()=>{
+  A(); startCam(); $('#start').style.display='none'; $('#timer').textContent='Calling…'; S('ring');
+  setTimeout(()=>{ inCall=true; S('connect'); secs=0; tInt=setInterval(()=>{ secs++; $('#timer').textContent=String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0'); },1000); },1500);
+};
+$('#end').onclick=()=>{
+  if(!inCall) return; inCall=false; clearInterval(tInt); S('hang'); stopGame();
+  const v=$('#cam'); if(v.srcObject){ v.srcObject.getTracks().forEach(t=>t.stop()); v.srcObject=null; }
+  setDual(false); setEdge(false); mediaStream=null; $('#mic').style.boxShadow=''; v.classList.remove('on'); $('#avatar').style.display='grid'; $('#timer').textContent='Call ended';
+  $('#start').style.display='grid'; $('#call').textContent='Call again';
+};
+
+/* iOS 27 style Dual Capture: front + rear views at once */
+let dual=false, rearStream=null;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2800); }
+async function setDual(on){
+  dual=on; $('#flip').classList.toggle('on',on); $('#rear').classList.toggle('show',on);
+  const rv=$('#rearVid');
+  if(!on){ if(rearStream){ rearStream.getTracks().forEach(t=>t.stop()); rearStream=null; } rv.srcObject=null; return; }
+  S('pop');
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:'environment'}},audio:false});
+    if(!dual){ s.getTracks().forEach(t=>t.stop()); return; }
+    rearStream=s; rv.srcObject=s; rv.style.display='block'; $('#rearFake').style.display='none'; toast('Dual Capture on');
+  }catch(e){
+    rv.style.display='none'; $('#rearFake').style.display='grid'; toast('Demo rear view. Real Dual Capture needs an iPhone 17 or newer.');
+  }
+}
+/* Edge Light: soft glow around the screen to light your face */
+function setEdge(on){ $('#edge').classList.toggle('on',on); $('#edgeBtn').classList.toggle('on',on); if(on){ S('pop'); toast('Edge Light on'); } }
+$('#flip').onclick=()=>{ if(inCall) setDual(!dual); };
+$('#edgeBtn').onclick=()=>{ if(inCall) setEdge(!$('#edge').classList.contains('on')); };
+
+/* Reaction Rush mini game */
+let score=0,left=30,spawn,clock,running=false;
+const pool=['👍','👍','❤️','🎈','🎉','💣'];
+function stopGame(){ running=false; clearInterval(spawn); clearInterval(clock); document.querySelectorAll('.f').forEach(x=>x.remove()); $('#game').classList.remove('on'); $('#over').style.display='none'; $('#gm').classList.remove('on'); }
+function startGame(){
+  stopGame(); running=true; score=0; left=30; $('#sc').textContent=0; $('#tl').textContent='30s';
+  $('#game').classList.add('on'); $('#gm').classList.add('on'); $('#over').style.display='none';
+  spawn=setInterval(()=>{
+    const e=pool[Math.floor(Math.random()*pool.length)], d=document.createElement('div');
+    d.className='f'; d.textContent=e; d.style.left=rnd(4,86)+'vw'; d.style.animationDuration=rnd(2.2,4)+'s';
+    d.onpointerdown=()=>{
+      if(!running) return; d.remove();
+      if(e==='💣'){ score=Math.max(0,score-3); S('hang'); } else { score+=e==='👍'?2:1; react(e==='👍'?'👍':'❤️'); }
+      $('#sc').textContent=score;
+    };
+    d.onanimationend=()=>d.remove(); $('#game').appendChild(d);
+  },520);
+  clock=setInterval(()=>{ left--; $('#tl').textContent=left+'s'; if(left<=5&&left>0) S('tick'); if(left<=0) endGame(); },1000);
+}
+function endGame(){
+  running=false; clearInterval(spawn); clearInterval(clock); confetti(60); S('connect');
+  $('#ov1').textContent='Score: '+score; $('#over').style.display='grid';
+}
+$('#gm').onclick=()=>{ if(!inCall) return; running||$('#game').classList.contains('on')?stopGame():startGame(); };
+$('#again').onclick=startGame; $('#close').onclick=stopGame;
+</script>
+</body>
+</html>
